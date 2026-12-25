@@ -1,0 +1,539 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="List" />
+  <meta id="theme-color-meta" name="theme-color" content="#ffffff" />
+  <title>List &mdash; Reading &amp; To-Do</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script>
+    tailwind.config = { darkMode: 'class' };
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    }
+  </style>
+</head>
+<body class="bg-white dark:bg-black text-black dark:text-white min-h-screen flex items-start justify-center px-5 py-10 sm:py-16 antialiased transition-colors duration-200">
+
+  <!-- Main App Container -->
+  <main class="w-full max-w-lg">
+
+    <!-- Header -->
+    <header class="mb-8 pb-6 border-b border-black dark:border-white flex items-start justify-between gap-4">
+      <div>
+        <div class="text-[11px] font-medium uppercase tracking-[0.14em] text-neutral-500 dark:text-neutral-400 mb-2">
+          Version 6 &middot; Search &amp; Dark Mode
+        </div>
+        <h1 class="text-3xl font-semibold tracking-tight text-black dark:text-white">
+          List
+        </h1>
+        <p class="text-sm text-neutral-500 dark:text-neutral-400 mt-1.5">
+          Tasks and reading, pared back to the essentials.
+        </p>
+      </div>
+      <button
+        id="theme-toggle"
+        type="button"
+        aria-label="Toggle dark mode"
+        class="shrink-0 mt-1 px-3 py-1.5 text-[11px] font-medium uppercase tracking-wider border border-neutral-300 dark:border-neutral-700 text-black dark:text-white hover:border-black dark:hover:border-white transition"
+      >
+        Dark
+      </button>
+    </header>
+
+    <!-- Add Item Form -->
+    <form id="item-form" class="flex flex-col sm:flex-row gap-2 mb-6" autocomplete="off">
+      <input
+        id="item-input"
+        type="text"
+        placeholder="Add a task or book..."
+        class="flex-1 min-w-0 border-b border-neutral-300 dark:border-neutral-700 bg-transparent px-0.5 py-2.5 text-sm text-black dark:text-white placeholder-neutral-400 dark:placeholder-neutral-500 focus:outline-none focus:border-black dark:focus:border-white transition"
+        aria-label="New to-do or reading item"
+      />
+      <div class="flex gap-2 shrink-0 pt-1 sm:pt-0">
+        <select
+          id="category-select"
+          aria-label="Item category"
+          class="border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-black px-2.5 py-2 text-xs font-medium uppercase tracking-wider text-black dark:text-white focus:outline-none focus:border-black dark:focus:border-white transition cursor-pointer"
+        >
+          <option value="task">Task</option>
+          <option value="read">Read</option>
+        </select>
+        <button
+          type="submit"
+          class="shrink-0 bg-black dark:bg-white px-5 py-2 text-xs font-medium uppercase tracking-wider text-white dark:text-black hover:bg-neutral-800 dark:hover:bg-neutral-200 focus:outline-none focus:ring-2 focus:ring-black dark:focus:ring-white focus:ring-offset-2 focus:ring-offset-white dark:focus:ring-offset-black transition"
+        >
+          Add
+        </button>
+      </div>
+    </form>
+
+    <!-- Validation Message (hidden until needed) -->
+    <p id="error-msg" class="text-xs text-black dark:text-white font-medium -mt-3 mb-5 hidden" role="alert">
+      Enter something before adding it to your list.
+    </p>
+
+    <!-- Search Bar -->
+    <div class="relative mb-5">
+      <input
+        id="search-input"
+        type="search"
+        placeholder="Search items..."
+        aria-label="Search list items"
+        class="w-full border-b border-neutral-200 dark:border-neutral-800 bg-transparent pl-0.5 pr-14 py-2 text-xs text-black dark:text-white placeholder-neutral-400 dark:placeholder-neutral-500 focus:outline-none focus:border-black dark:focus:border-white transition"
+      />
+      <button
+        id="clear-search-btn"
+        type="button"
+        class="hidden absolute right-0 top-1/2 -translate-y-1/2 text-[11px] font-medium uppercase tracking-wider text-neutral-400 hover:text-black dark:hover:text-white transition"
+      >
+        Clear
+      </button>
+    </div>
+
+    <!-- Filter Bar & Clear Done -->
+    <div class="space-y-3 mb-4 pb-4 border-b border-neutral-200 dark:border-neutral-800">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div id="filter-bar" class="inline-flex gap-4" role="group" aria-label="Filter by status">
+          <button type="button" data-filter="all" class="filter-btn text-xs uppercase tracking-wider pb-1 border-b-2 transition">All</button>
+          <button type="button" data-filter="active" class="filter-btn text-xs uppercase tracking-wider pb-1 border-b-2 transition">Active</button>
+          <button type="button" data-filter="done" class="filter-btn text-xs uppercase tracking-wider pb-1 border-b-2 transition">Done</button>
+        </div>
+        <button
+          id="clear-done-btn"
+          type="button"
+          class="hidden text-xs font-medium text-neutral-500 dark:text-neutral-400 hover:text-black dark:hover:text-white underline underline-offset-4 transition"
+        >
+          Clear done
+        </button>
+      </div>
+      <div id="category-filter-bar" class="flex flex-wrap items-center gap-1.5" role="group" aria-label="Filter by category">
+        <button type="button" data-category="all" class="cat-filter-btn px-2.5 py-1 text-[11px] font-medium uppercase tracking-wider border transition">All types</button>
+        <button type="button" data-category="task" class="cat-filter-btn px-2.5 py-1 text-[11px] font-medium uppercase tracking-wider border transition">Tasks</button>
+        <button type="button" data-category="read" class="cat-filter-btn px-2.5 py-1 text-[11px] font-medium uppercase tracking-wider border transition">Reading</button>
+      </div>
+    </div>
+
+    <!-- List of Items -->
+    <ul id="item-list" class="divide-y divide-neutral-200 dark:divide-neutral-800" aria-label="List items">
+      <!-- Items are rendered here by JavaScript -->
+    </ul>
+
+    <!-- Empty State (shown when list has 0 matching items) -->
+    <div id="empty-state" class="hidden text-center py-12 px-4 border-b border-neutral-200 dark:border-neutral-800">
+      <p id="empty-title" class="text-sm font-medium text-black dark:text-white">Your list is empty</p>
+      <p id="empty-subtitle" class="text-xs text-neutral-500 dark:text-neutral-400 mt-1">Add a task or book above to begin.</p>
+    </div>
+
+    <!-- Simple Footer Counter -->
+    <footer class="mt-6 pt-4 flex items-center justify-between text-[11px] uppercase tracking-wider text-neutral-500 dark:text-neutral-400">
+      <span id="item-count">0 items</span>
+      <span id="save-status" class="inline-flex items-center gap-1.5 text-black dark:text-white"><span class="h-1.5 w-1.5 rounded-full bg-black dark:bg-white"></span>Saved locally</span>
+    </footer>
+
+  </main>
+
+  <script>
+    // 1. STATE & STORAGE: Holds our list, theme, and saves them in the browser.
+    const STORAGE_KEY = 'my_reading_todo_items';
+    const THEME_KEY = 'my_reading_todo_theme';
+    const DEFAULT_ITEMS = [
+      { id: 1, text: 'Finish reading Chapter 1 of a book', done: false, category: 'read' },
+      { id: 2, text: 'Try adding a new item above', done: false, category: 'task' },
+      { id: 3, text: 'Check off a completed item', done: true, category: 'task' }
+    ];
+
+    function loadItems() {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          if (Array.isArray(parsed)) {
+            return parsed.map((item) => ({
+              ...item,
+              category: item.category === 'read' ? 'read' : 'task'
+            }));
+          }
+        }
+      } catch (err) {
+        // Storage might be blocked in private mode; fall back to defaults
+      }
+      return DEFAULT_ITEMS.map((item) => ({ ...item }));
+    }
+
+    function saveItems() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
+        updateSaveStatus(true);
+      } catch (err) {
+        updateSaveStatus(false);
+      }
+    }
+
+    function loadTheme() {
+      try {
+        return localStorage.getItem(THEME_KEY) === 'dark' ? 'dark' : 'light';
+      } catch (err) {
+        return 'light';
+      }
+    }
+
+    function saveTheme(mode) {
+      try {
+        localStorage.setItem(THEME_KEY, mode);
+      } catch (err) {
+        // Ignore storage errors
+      }
+    }
+
+    let items = loadItems();
+    let nextId = items.reduce((max, item) => Math.max(max, item.id || 0), 0) + 1;
+    let currentFilter = 'all'; // 'all', 'active', or 'done'
+    let currentCategory = 'all'; // 'all', 'task', or 'read'
+    let searchQuery = '';
+    let editingId = null; // id of the item currently being edited
+    let theme = loadTheme();
+
+    // 2. GRAB HTML ELEMENTS so JavaScript can update them.
+    const rootEl = document.documentElement;
+    const themeToggleBtn = document.getElementById('theme-toggle');
+    const themeColorMeta = document.getElementById('theme-color-meta');
+    const form = document.getElementById('item-form');
+    const input = document.getElementById('item-input');
+    const searchInput = document.getElementById('search-input');
+    const clearSearchBtn = document.getElementById('clear-search-btn');
+    const list = document.getElementById('item-list');
+    const emptyState = document.getElementById('empty-state');
+    const itemCount = document.getElementById('item-count');
+    const errorMsg = document.getElementById('error-msg');
+    const saveStatus = document.getElementById('save-status');
+    const categorySelect = document.getElementById('category-select');
+    const filterButtons = document.querySelectorAll('.filter-btn');
+    const categoryFilterButtons = document.querySelectorAll('.cat-filter-btn');
+    const clearDoneBtn = document.getElementById('clear-done-btn');
+    const emptyTitle = document.getElementById('empty-title');
+    const emptySubtitle = document.getElementById('empty-subtitle');
+
+    function applyTheme() {
+      const isDark = theme === 'dark';
+      rootEl.classList.toggle('dark', isDark);
+      if (themeToggleBtn) {
+        themeToggleBtn.textContent = isDark ? 'Light' : 'Dark';
+        themeToggleBtn.setAttribute('aria-pressed', String(isDark));
+      }
+      if (themeColorMeta) {
+        themeColorMeta.setAttribute('content', isDark ? '#000000' : '#ffffff');
+      }
+    }
+
+    function toggleTheme() {
+      theme = theme === 'dark' ? 'light' : 'dark';
+      saveTheme(theme);
+      applyTheme();
+    }
+
+    function updateSaveStatus(ok) {
+      if (!saveStatus) return;
+      if (ok) {
+        saveStatus.className = 'inline-flex items-center gap-1.5 text-black dark:text-white';
+        saveStatus.innerHTML = '<span class="h-1.5 w-1.5 rounded-full bg-black dark:bg-white"></span>Saved locally';
+      } else {
+        saveStatus.className = 'inline-flex items-center gap-1.5 text-neutral-400 dark:text-neutral-500';
+        saveStatus.innerHTML = '<span class="h-1.5 w-1.5 rounded-full bg-neutral-300 dark:bg-neutral-700"></span>Memory only';
+      }
+    }
+
+    // 3. RENDER FUNCTION: Draws the list on screen whenever state changes.
+    function render() {
+      list.innerHTML = '';
+
+      // Show or hide the clear-search button
+      clearSearchBtn.classList.toggle('hidden', searchQuery.length === 0);
+
+      // Update active underline on the status filter tabs
+      filterButtons.forEach((btn) => {
+        const isSelected = btn.dataset.filter === currentFilter;
+        btn.setAttribute('aria-pressed', String(isSelected));
+        btn.className = isSelected
+          ? 'filter-btn text-xs font-semibold uppercase tracking-wider pb-1 border-b-2 border-black dark:border-white text-black dark:text-white transition'
+          : 'filter-btn text-xs font-medium uppercase tracking-wider pb-1 border-b-2 border-transparent text-neutral-400 dark:text-neutral-500 hover:text-black dark:hover:text-white transition';
+      });
+
+      // Update active style on the category filter pills
+      categoryFilterButtons.forEach((btn) => {
+        const isSelected = btn.dataset.category === currentCategory;
+        btn.setAttribute('aria-pressed', String(isSelected));
+        btn.className = isSelected
+          ? 'cat-filter-btn px-2.5 py-1 text-[11px] font-medium uppercase tracking-wider border border-black dark:border-white bg-black dark:bg-white text-white dark:text-black transition'
+          : 'cat-filter-btn px-2.5 py-1 text-[11px] font-medium uppercase tracking-wider border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-black text-neutral-600 dark:text-neutral-400 hover:border-black dark:hover:border-white hover:text-black dark:hover:text-white transition';
+      });
+
+      // Pick only items matching status, category, AND search query
+      const query = searchQuery.trim().toLowerCase();
+      const visibleItems = items.filter((item) => {
+        const matchesStatus =
+          currentFilter === 'active' ? !item.done :
+          currentFilter === 'done' ? item.done :
+          true;
+        const matchesCategory =
+          currentCategory === 'all' ? true : item.category === currentCategory;
+        const matchesSearch =
+          !query || item.text.toLowerCase().includes(query);
+        return matchesStatus && matchesCategory && matchesSearch;
+      });
+
+      if (visibleItems.length === 0) {
+        emptyState.classList.remove('hidden');
+        if (items.length === 0) {
+          emptyTitle.textContent = 'Your list is empty';
+          emptySubtitle.textContent = 'Add a task or book above to begin.';
+        } else if (query) {
+          emptyTitle.textContent = 'No matches for "' + searchQuery.trim() + '"';
+          emptySubtitle.textContent = 'Try a different keyword or clear the search.';
+        } else if (currentFilter === 'active') {
+          emptyTitle.textContent = 'All caught up';
+          emptySubtitle.textContent = 'No unfinished items in this view.';
+        } else if (currentFilter === 'done') {
+          emptyTitle.textContent = 'Nothing completed yet';
+          emptySubtitle.textContent = 'Check off an item to see it here.';
+        } else {
+          emptyTitle.textContent = 'No matching items';
+          emptySubtitle.textContent = 'Switch filters to see the rest of your list.';
+        }
+      } else {
+        emptyState.classList.add('hidden');
+      }
+
+      visibleItems.forEach((item) => {
+        const li = document.createElement('li');
+        li.className = 'flex items-center gap-3 py-3.5 transition';
+
+        if (editingId === item.id) {
+          // Inline Edit Mode
+          const editInput = document.createElement('input');
+          editInput.type = 'text';
+          editInput.value = item.text;
+          editInput.className = 'flex-1 min-w-0 border-b border-black dark:border-white bg-transparent py-1 text-sm text-black dark:text-white focus:outline-none';
+          editInput.setAttribute('aria-label', 'Edit item text');
+
+          const saveBtn = document.createElement('button');
+          saveBtn.type = 'button';
+          saveBtn.textContent = 'Save';
+          saveBtn.className = 'shrink-0 bg-black dark:bg-white text-white dark:text-black text-[11px] font-medium uppercase tracking-wider px-3 py-1.5 hover:bg-neutral-800 dark:hover:bg-neutral-200 transition';
+          saveBtn.addEventListener('click', () => saveEdit(item.id, editInput.value));
+
+          const cancelBtn = document.createElement('button');
+          cancelBtn.type = 'button';
+          cancelBtn.textContent = 'Cancel';
+          cancelBtn.className = 'shrink-0 text-[11px] font-medium uppercase tracking-wider text-neutral-500 dark:text-neutral-400 hover:text-black dark:hover:text-white px-2 py-1.5 transition';
+          cancelBtn.addEventListener('click', cancelEdit);
+
+          editInput.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') {
+              e.preventDefault();
+              saveEdit(item.id, editInput.value);
+            } else if (e.key === 'Escape') {
+              cancelEdit();
+            }
+          });
+
+          li.appendChild(editInput);
+          li.appendChild(saveBtn);
+          li.appendChild(cancelBtn);
+          list.appendChild(li);
+          setTimeout(() => editInput.focus(), 0);
+          return;
+        }
+
+        // Checkbox to mark done / undone
+        const checkbox = document.createElement('input');
+        checkbox.type = 'checkbox';
+        checkbox.checked = item.done;
+        checkbox.className = 'h-4 w-4 accent-black dark:accent-white cursor-pointer shrink-0';
+        checkbox.setAttribute('aria-label', 'Mark "' + item.text + '" as done');
+        checkbox.addEventListener('change', () => toggleItem(item.id));
+
+        // Item text
+        const label = document.createElement('span');
+        label.textContent = item.text;
+        label.className = item.done
+          ? 'flex-1 text-sm text-neutral-400 dark:text-neutral-600 line-through break-words cursor-pointer'
+          : 'flex-1 text-sm text-black dark:text-white break-words cursor-pointer';
+        label.addEventListener('click', () => toggleItem(item.id));
+
+        // Category badge (solid fill for Read, outlined for Task)
+        const badge = document.createElement('span');
+        const isRead = item.category === 'read';
+        badge.textContent = isRead ? 'Read' : 'Task';
+        badge.className = isRead
+          ? 'shrink-0 text-[10px] font-medium uppercase tracking-wider px-1.5 py-0.5 bg-black dark:bg-white text-white dark:text-black'
+          : 'shrink-0 text-[10px] font-medium uppercase tracking-wider px-1.5 py-0.5 border border-neutral-300 dark:border-neutral-700 text-neutral-600 dark:text-neutral-400';
+
+        // Edit button
+        const editBtn = document.createElement('button');
+        editBtn.type = 'button';
+        editBtn.textContent = 'Edit';
+        editBtn.className = 'shrink-0 text-[11px] font-medium uppercase tracking-wider text-neutral-400 dark:text-neutral-500 hover:text-black dark:hover:text-white transition';
+        editBtn.setAttribute('aria-label', 'Edit "' + item.text + '"');
+        editBtn.addEventListener('click', () => startEdit(item.id));
+
+        // Delete button
+        const delBtn = document.createElement('button');
+        delBtn.type = 'button';
+        delBtn.textContent = 'Delete';
+        delBtn.className = 'shrink-0 text-[11px] font-medium uppercase tracking-wider text-neutral-400 dark:text-neutral-500 hover:text-black dark:hover:text-white transition';
+        delBtn.setAttribute('aria-label', 'Delete "' + item.text + '"');
+        delBtn.addEventListener('click', () => deleteItem(item.id));
+
+        li.appendChild(checkbox);
+        li.appendChild(label);
+        li.appendChild(badge);
+        li.appendChild(editBtn);
+        li.appendChild(delBtn);
+        list.appendChild(li);
+      });
+
+      const remaining = items.filter((item) => !item.done).length;
+      const doneCount = items.length - remaining;
+      const totalLabel = items.length === 1 ? '1 item' : items.length + ' items';
+      itemCount.textContent = totalLabel + ' · ' + remaining + ' left';
+
+      if (doneCount > 0) {
+        clearDoneBtn.classList.remove('hidden');
+        clearDoneBtn.textContent = 'Clear done (' + doneCount + ')';
+      } else {
+        clearDoneBtn.classList.add('hidden');
+      }
+    }
+
+    // 4. ACTIONS: Functions that change our state and re-render.
+    function addItem(text, category) {
+      items.unshift({ id: nextId++, text: text, done: false, category: category || 'task' });
+      saveItems();
+      render();
+    }
+
+    function toggleItem(id) {
+      const target = items.find((item) => item.id === id);
+      if (target) {
+        target.done = !target.done;
+        saveItems();
+        render();
+      }
+    }
+
+    function startEdit(id) {
+      editingId = id;
+      render();
+    }
+
+    function cancelEdit() {
+      editingId = null;
+      render();
+    }
+
+    function saveEdit(id, newText) {
+      const trimmed = newText.trim();
+      if (!trimmed) {
+        cancelEdit();
+        return;
+      }
+      const target = items.find((item) => item.id === id);
+      if (target) {
+        target.text = trimmed;
+        saveItems();
+      }
+      editingId = null;
+      render();
+    }
+
+    function deleteItem(id) {
+      items = items.filter((item) => item.id !== id);
+      if (editingId === id) editingId = null;
+      saveItems();
+      render();
+    }
+
+    function setFilter(nextFilter) {
+      currentFilter = nextFilter;
+      render();
+    }
+
+    function setCategoryFilter(nextCategory) {
+      currentCategory = nextCategory;
+      render();
+    }
+
+    function clearDoneItems() {
+      items = items.filter((item) => !item.done);
+      editingId = null;
+      saveItems();
+      render();
+    }
+
+    // 5. EVENT LISTENERS
+    themeToggleBtn.addEventListener('click', toggleTheme);
+
+    form.addEventListener('submit', (event) => {
+      event.preventDefault(); // Stops the page from reloading
+      const value = input.value.trim();
+
+      if (!value) {
+        errorMsg.classList.remove('hidden');
+        input.focus();
+        return;
+      }
+
+      errorMsg.classList.add('hidden');
+      addItem(value, categorySelect.value);
+      input.value = '';
+      input.focus();
+    });
+
+    // Clear the error message as soon as the user starts typing
+    input.addEventListener('input', () => {
+      if (errorMsg && !errorMsg.classList.contains('hidden')) {
+        errorMsg.classList.add('hidden');
+      }
+    });
+
+    // Live search filtering
+    searchInput.addEventListener('input', () => {
+      searchQuery = searchInput.value;
+      render();
+    });
+
+    clearSearchBtn.addEventListener('click', () => {
+      searchQuery = '';
+      searchInput.value = '';
+      searchInput.focus();
+      render();
+    });
+
+    // Switch filters when a filter button is clicked
+    filterButtons.forEach((btn) => {
+      btn.addEventListener('click', () => setFilter(btn.dataset.filter));
+    });
+
+    // Switch category filter pills
+    categoryFilterButtons.forEach((btn) => {
+      btn.addEventListener('click', () => setCategoryFilter(btn.dataset.category));
+    });
+
+    // Remove all completed items at once
+    clearDoneBtn.addEventListener('click', clearDoneItems);
+
+    // Initial setup
+    applyTheme();
+    render();
+  </script>
+</body>
+</html>
